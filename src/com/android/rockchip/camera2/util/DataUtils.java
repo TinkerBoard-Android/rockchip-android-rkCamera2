@@ -4,6 +4,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
+import android.view.KeyEvent;
+import java.util.HashSet;
 
 public class DataUtils {
     public static final String INPUT_ID = "com.example.partnersupportsampletvinput/.SampleTvInputService/HW0";
@@ -28,6 +30,22 @@ public class DataUtils {
     public static final String STORAGE_PATH_NAME = "hdmiin";
 
     public static final String PERSIST_HDMIIN_TYPE = "vendor.tvinput.hdmiin.type";
+
+    public static final HashSet<Integer> BLOCKLIST_KEYCODE_TO_TIS;
+    // These keys won't be passed to TIS in addition to gamepad buttons.
+    static {
+        BLOCKLIST_KEYCODE_TO_TIS = new HashSet<>();
+        BLOCKLIST_KEYCODE_TO_TIS.add(KeyEvent.KEYCODE_TV_INPUT);
+        BLOCKLIST_KEYCODE_TO_TIS.add(KeyEvent.KEYCODE_MENU);
+        BLOCKLIST_KEYCODE_TO_TIS.add(KeyEvent.KEYCODE_CHANNEL_UP);
+        BLOCKLIST_KEYCODE_TO_TIS.add(KeyEvent.KEYCODE_CHANNEL_DOWN);
+        BLOCKLIST_KEYCODE_TO_TIS.add(KeyEvent.KEYCODE_VOLUME_UP);
+        BLOCKLIST_KEYCODE_TO_TIS.add(KeyEvent.KEYCODE_VOLUME_DOWN);
+        BLOCKLIST_KEYCODE_TO_TIS.add(KeyEvent.KEYCODE_VOLUME_MUTE);
+        BLOCKLIST_KEYCODE_TO_TIS.add(KeyEvent.KEYCODE_MUTE);
+        BLOCKLIST_KEYCODE_TO_TIS.add(KeyEvent.KEYCODE_SEARCH);
+        BLOCKLIST_KEYCODE_TO_TIS.add(KeyEvent.KEYCODE_WINDOW);
+    }
 
     public static void startHdmiAudioService(Context context) {
         Log.v("HdmiIn", "startHdmiAudioService");

@@ -67,6 +67,10 @@ import java.util.concurrent.TimeUnit;
 
 import rockchip.hardware.hdmi.V1_0.IHdmi;
 import rockchip.hardware.hdmi.V1_0.IHdmiCallback;
+import android.hardware.hdmi.HdmiControlManager;
+import android.hardware.hdmi.HdmiTvClient;
+import android.hardware.hdmi.HdmiDeviceInfo;
+import android.media.tv.TvInputManager;
 
 public class MainActivity extends Activity implements
         View.OnAttachStateChangeListener, View.OnClickListener {
@@ -111,7 +115,8 @@ public class MainActivity extends Activity implements
     private Handler mBackgroundHandler;
     private HandlerThread mBackgroundThread;
     private boolean mExitAppWithPip;
-
+    private HdmiControlManager mHdmiControlManager;
+    private HdmiTvClient mHdmiTvClient;
     private class MyBitmapSaveThread extends Thread {
         private Bitmap bitmap;
 
@@ -217,6 +222,24 @@ public class MainActivity extends Activity implements
         initPopSettingsWindow();
         mWindowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         mExitAppWithPip = false;
+        mHdmiControlManager = (HdmiControlManager) getSystemService(Context.HDMI_CONTROL_SERVICE);
+        mHdmiTvClient = mHdmiControlManager.getTvClient();
+        if (null != mHdmiTvClient) {
+            Log.v("waha", "====================" + mHdmiTvClient);
+            /*
+             * List<HdmiDeviceInfo> hdmiDeviceInfoList = mHdmiTvClient.getDeviceList();
+             * for (HdmiDeviceInfo info: hdmiDeviceInfoList) {
+             * Log.v("waha", "====="+info);
+             * }
+             * HdmiDeviceInfo info = mHdmiTvClient.getActiveSource();
+             * Log.v("waha", "active===================="+info);
+             * if (null != info) {
+             * Log.v("waha", "setActiveSource===================="+info);
+             * mHdmiControlManager.setActiveSource(info);
+             * }
+             */
+        }
+
     }
 
     private void fullScreen() {
@@ -347,6 +370,14 @@ public class MainActivity extends Activity implements
                 showToast(R.string.back_key_warn);
             }
         }
+        if (DataUtils.BLOCKLIST_KEYCODE_TO_TIS.contains(event.getKeyCode())
+                || KeyEvent.isGamepadButton(event.getKeyCode())) {
+            return super.dispatchKeyEvent(event);
+        }
+        if (null != mHdmiTvClient) {
+            mHdmiTvClient.sendKeyEvent(event.getKeyCode(), event.getAction() == KeyEvent.ACTION_DOWN ? true : false);
+        }
+
         return super.dispatchKeyEvent(event);
     }
 
