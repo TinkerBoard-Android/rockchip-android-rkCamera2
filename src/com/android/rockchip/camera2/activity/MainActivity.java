@@ -71,6 +71,7 @@ import android.hardware.hdmi.HdmiControlManager;
 import android.hardware.hdmi.HdmiTvClient;
 import android.hardware.hdmi.HdmiDeviceInfo;
 import android.media.tv.TvInputManager;
+import android.hardware.hdmi.HdmiTvClient.SelectCallback;
 
 public class MainActivity extends Activity implements
         View.OnAttachStateChangeListener, View.OnClickListener {
@@ -117,6 +118,8 @@ public class MainActivity extends Activity implements
     private boolean mExitAppWithPip;
     private HdmiControlManager mHdmiControlManager;
     private HdmiTvClient mHdmiTvClient;
+    private int mDefaultHdmiCecType = 4;
+    private int portId = 1;
     private class MyBitmapSaveThread extends Thread {
         private Bitmap bitmap;
 
@@ -207,6 +210,13 @@ public class MainActivity extends Activity implements
         }
     };
 
+    private final SelectCallback mSelectCallback = new SelectCallback() {
+        @Override
+        public void onComplete(int result) {
+            Log.d(TAG, "callen select onComplete result = " + result);
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -225,7 +235,9 @@ public class MainActivity extends Activity implements
         mHdmiControlManager = (HdmiControlManager) getSystemService(Context.HDMI_CONTROL_SERVICE);
         mHdmiTvClient = mHdmiControlManager.getTvClient();
         if (null != mHdmiTvClient) {
-            Log.v("waha", "====================" + mHdmiTvClient);
+            Log.v("callen", "====================" + mHdmiTvClient);
+            // mHdmiTvClient.portSelect(portId, mSelectCallback);
+            mHdmiTvClient.deviceSelect(mDefaultHdmiCecType, mSelectCallback);
             /*
              * List<HdmiDeviceInfo> hdmiDeviceInfoList = mHdmiTvClient.getDeviceList();
              * for (HdmiDeviceInfo info: hdmiDeviceInfoList) {
