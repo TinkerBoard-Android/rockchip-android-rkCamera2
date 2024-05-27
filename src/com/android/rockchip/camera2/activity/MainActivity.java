@@ -233,7 +233,9 @@ public class MainActivity extends Activity implements
         mWindowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         mExitAppWithPip = false;
         mHdmiControlManager = (HdmiControlManager) getSystemService(Context.HDMI_CONTROL_SERVICE);
-        mHdmiTvClient = mHdmiControlManager.getTvClient();
+        if (null != mHdmiControlManager) {
+            mHdmiTvClient = mHdmiControlManager.getTvClient();
+        }
         if (null != mHdmiTvClient) {
             Log.v("callen", "====================" + mHdmiTvClient);
             // mHdmiTvClient.portSelect(portId, mSelectCallback);
