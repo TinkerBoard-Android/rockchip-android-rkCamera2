@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,9 +16,11 @@ import android.widget.TextView;
 
 import com.android.rockchip.camera2.R;
 import com.android.rockchip.camera2.RockchipCamera2;
+import com.android.rockchip.camera2.util.CmdUtils;
 import com.android.rockchip.camera2.util.DataUtils;
 import com.android.rockchip.camera2.util.SystemPropertiesProxy;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,6 +31,7 @@ public class WelcomeActivity extends Activity {
     }
 
     private InputInfoAdapter mInputInfoAdapter;
+    private boolean mIsMultiPortDev = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,8 +41,13 @@ public class WelcomeActivity extends Activity {
     private void initInputView() {
         setContentView(R.layout.activity_welcome);
         List<InputInfo> inputInfoList = new ArrayList<>();
-        inputInfoList.add(new InputInfo("HDMI_RX", HDMIIN_TYPE.HDMI_RX));
-        inputInfoList.add(new InputInfo("MIPI_CSI", HDMIIN_TYPE.MIPI_CSI));
+        if (mIsMultiPortDev) {
+            inputInfoList.add(new InputInfo("HDMI1", HDMIIN_TYPE.HDMI_RX, 1));
+            inputInfoList.add(new InputInfo("HDMI2", HDMIIN_TYPE.HDMI_RX, 2));
+        } else {
+            inputInfoList.add(new InputInfo("HDMI_RX", HDMIIN_TYPE.HDMI_RX));
+            inputInfoList.add(new InputInfo("MIPI_CSI", HDMIIN_TYPE.MIPI_CSI));
+        }
         mInputInfoAdapter = new InputInfoAdapter(this, inputInfoList);
 
         View root_view = findViewById(R.id.root_view);
@@ -52,7 +61,11 @@ public class WelcomeActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        int mode = SystemPropertiesProxy.getInt("persist.sys.hdmiinmode", 0);
+
+        File file = new File(DataUtils.MULTI_PORT_DEV);
+        mIsMultiPortDev = file.exists();
+        int mode = mIsMultiPortDev ? 1 : SystemPropertiesProxy.getInt("persist.sys.hdmiinmode", 0);
+        Log.i("waha", "mIsMultiPortDev=" + mIsMultiPortDev + ", mode=" + mode);
         Intent intent = new Intent();
         switch (mode) {
             case 1:
@@ -73,10 +86,16 @@ public class WelcomeActivity extends Activity {
     private class InputInfo {
         private String name;
         private HDMIIN_TYPE type;
+        private int port;
 
         public InputInfo(String name, HDMIIN_TYPE type) {
+            this(name, type, -1);
+        }
+
+        public InputInfo(String name, HDMIIN_TYPE type, int port) {
             this.name = name;
             this.type = type;
+            this.port = port;
         }
 
         public String getName() {
@@ -85,6 +104,10 @@ public class WelcomeActivity extends Activity {
 
         public HDMIIN_TYPE getType() {
             return type;
+        }
+
+        public int getPort() {
+            return port;
         }
     }
 
@@ -135,7 +158,12 @@ public class WelcomeActivity extends Activity {
             convertView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    SystemPropertiesProxy.set(DataUtils.PERSIST_HDMIIN_TYPE, String.valueOf(info.getType().ordinal()));
+                    int port = info.getPort();
+                    if (port == -1) {
+                        SystemPropertiesProxy.set(DataUtils.PERSIST_HDMIIN_TYPE, String.valueOf(info.getType().ordinal()));
+                    } else {
+                        CmdUtils.execCmd("echo " + port + " > " + DataUtils.MULTI_PORT_SWITCH_NODE);
+                    }
                     Intent intent = new Intent();
                     intent.setClass(WelcomeActivity.this, MainActivity.class);
                     startActivity(intent);

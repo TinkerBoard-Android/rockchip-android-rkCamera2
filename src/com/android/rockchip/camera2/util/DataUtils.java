@@ -29,7 +29,10 @@ public class DataUtils {
 
     public static final String STORAGE_PATH_NAME = "hdmiin";
 
-    public static final String PERSIST_HDMIIN_TYPE = "vendor.tvinput.hdmiin.type";
+    public static final String PERSIST_HDMIIN_TYPE = "tvinput.hdmiin.type";
+
+    public static final String MULTI_PORT_DEV = "/sys/class/misc/gsv2712_dev/hdmirxsel";
+    public static final String MULTI_PORT_SWITCH_NODE = "/sys/class/misc/ep9471_sw1/hdmirxsel";
 
     public static final HashSet<Integer> BLOCKLIST_KEYCODE_TO_TIS;
     // These keys won't be passed to TIS in addition to gamepad buttons.
