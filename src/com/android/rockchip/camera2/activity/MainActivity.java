@@ -235,23 +235,12 @@ public class MainActivity extends Activity implements
         mHdmiControlManager = (HdmiControlManager) getSystemService(Context.HDMI_CONTROL_SERVICE);
         if (null != mHdmiControlManager) {
             mHdmiTvClient = mHdmiControlManager.getTvClient();
-        }
-        if (null != mHdmiTvClient) {
-            Log.v("callen", "====================" + mHdmiTvClient);
-            // mHdmiTvClient.portSelect(portId, mSelectCallback);
-            mHdmiTvClient.deviceSelect(mDefaultHdmiCecType, mSelectCallback);
-            /*
-             * List<HdmiDeviceInfo> hdmiDeviceInfoList = mHdmiTvClient.getDeviceList();
-             * for (HdmiDeviceInfo info: hdmiDeviceInfoList) {
-             * Log.v("waha", "====="+info);
-             * }
-             * HdmiDeviceInfo info = mHdmiTvClient.getActiveSource();
-             * Log.v("waha", "active===================="+info);
-             * if (null != info) {
-             * Log.v("waha", "setActiveSource===================="+info);
-             * mHdmiControlManager.setActiveSource(info);
-             * }
-             */
+            if (null != mHdmiTvClient) {
+                Intent intent = getIntent();
+                int portId = intent.getIntExtra("portId", 1);
+                Log.v(TAG, "mHdmiTvClient portSelect portId:" + portId);
+                mHdmiTvClient.portSelect(portId, mSelectCallback);
+            }
         }
 
     }

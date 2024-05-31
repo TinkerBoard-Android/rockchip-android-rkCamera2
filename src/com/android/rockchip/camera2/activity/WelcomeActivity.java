@@ -158,13 +158,14 @@ public class WelcomeActivity extends Activity {
             convertView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
+                    Intent intent = new Intent();
                     int port = info.getPort();
                     if (port == -1) {
                         SystemPropertiesProxy.set(DataUtils.PERSIST_HDMIIN_TYPE, String.valueOf(info.getType().ordinal()));
                     } else {
                         CmdUtils.execCmd("echo " + port + " > " + DataUtils.MULTI_PORT_SWITCH_NODE);
+                        intent.putExtra("portId", port);
                     }
-                    Intent intent = new Intent();
                     intent.setClass(WelcomeActivity.this, MainActivity.class);
                     startActivity(intent);
                     finish();
