@@ -764,6 +764,13 @@ public class MainActivity extends Activity implements
     }
 
     @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        Log.i(TAG, "onUserLeaveHint");
+        exitApp();
+    }
+
+    @Override
     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
         Log.i(TAG, "onPictureInPictureModeChanged: " + isInPictureInPictureMode);
@@ -809,7 +816,7 @@ public class MainActivity extends Activity implements
             Log.v(TAG, action);
             if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(action)) {
                 if (!isInPictureInPictureMode()) {
-                    exitApp();
+                    //exitApp();
                 }
             } else if (HDMI_OUT_ACTION.equals(action) || DP_OUT_ACTION.equals(action)) {
                 if (null != mPopSettings && mPopSettings.isShowing()) {
