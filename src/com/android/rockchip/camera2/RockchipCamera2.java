@@ -84,7 +84,14 @@ public class RockchipCamera2 extends Activity {
     private String mAssignCameraId;
     private String mAssignCameraType;
     private boolean mIsDisconnect;
-
+    private int DELAY_TIME = 2000;
+    Handler mHandler = new Handler();
+    Runnable mOpenRunnable = new Runnable() {
+        @Override
+        public void run() {
+            openCamera();
+        }
+    };
     class HdmiCallback extends IHdmiCallback.Stub{
         public  HdmiCallback(){
         }
@@ -95,22 +102,25 @@ public class RockchipCamera2 extends Activity {
             if (null == textureView) {
                 createTextureView();
             } else {
-                openCamera();
+                mHandler.removeCallbacks(mOpenRunnable);
+                mHandler.postDelayed(mOpenRunnable,DELAY_TIME);
             }
         }
 
         public void onFormatChange(String cameraId,int width,int height) throws RemoteException {
             Log.e(TAG,"onFormatChange"+cameraId);
+            mHandler.removeCallbacks(mOpenRunnable);
             closeCamera();
-	    imageDimension = new Size(width, height);
+	        imageDimension = new Size(width, height);
             if (!mIsDisconnect && null != textureView){
-                openCamera();
+                mHandler.postDelayed(mOpenRunnable,DELAY_TIME);
             }
         }
 
         public void onDisconnect(String cameraId) throws RemoteException {
             Log.e(TAG,"onDisconnect"+cameraId);
             mIsDisconnect = true;
+            mHandler.removeCallbacks(mOpenRunnable);
             removeTextureView();
             closeCamera();
         }
@@ -204,7 +214,8 @@ public class RockchipCamera2 extends Activity {
         public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
             // open your camera here
             Log.d(TAG, "onSurfaceTextureAvailable");
-            openCamera();
+            mHandler.removeCallbacks(mOpenRunnable);
+            mHandler.postDelayed(mOpenRunnable,DELAY_TIME);
             // Intent hdmiService = new Intent(RockchipCamera2.this, HdmiService.class);
             // hdmiService.setPackage(getPackageName());
             // bindService(hdmiService, conn, Context.BIND_AUTO_CREATE);
