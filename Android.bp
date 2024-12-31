@@ -1,0 +1,16 @@
+package {
+      default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_app {
+    name: "rkCamera2",
+    srcs: ["src/**/*.java"],
+    static_libs: [
+        "android-support-v4",
+        "rockchip.hardware.hdmi-V1.0-java",
+        "rockchip.hardware.hdmi-V1.0-java-shallow",
+    ],
+    resource_dirs: ["res"],
+    certificate: "platform",
+    platform_apis: true,
+}
