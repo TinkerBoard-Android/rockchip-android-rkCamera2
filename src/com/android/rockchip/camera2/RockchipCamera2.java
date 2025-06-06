@@ -50,7 +50,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
+import com.android.rockchip.camera2.util.SystemPropertiesProxy;
 import com.android.rockchip.camera2.util.DataUtils;
 import com.android.rockchip.camera2.util.JniCameraCall;
 import rockchip.hardware.hdmi.V1_0.IHdmi;
@@ -458,29 +458,54 @@ public class RockchipCamera2 extends Activity {
             e.printStackTrace();
         }
     }
+    enum HdmiPort {
+        AUTO("auto"),
+        HDMI_RX("hdmirx"),
+        MIPI_HDMI("mipi");
+        private final String portName;
 
+        HdmiPort(String portName) {
+            this.portName = portName;
+        }
+
+        public String getPortName() {
+            return portName;
+        }
+    }
     private void openCamera() {
-        String  getHdmiDeviceId= "";
-
+        String currentHdmiPort = SystemPropertiesProxy.getString("persist.sys.hdmi.port",HdmiPort.AUTO.getPortName());
+        String  getHdmiRxDeviceId= "";
+        String  getMipiHdmiDeviceId= "";
+        Size  hdmirxSize = new Size(1920,1080);
+        Size  mipiHdmiSize = new Size(1920,1080);
+        HdmiStatus mipiHdmiStatus = new HdmiStatus();
+        HdmiStatus hdmirxStatus = new HdmiStatus();
         try {
                 IHdmi service = IHdmi.getService(true);
-                getHdmiDeviceId = service.getHdmiDeviceId();
-                // HdmiStatus status = service.getMipiStatus();
-                // Log.d(TAG,"status:"+status.status);
-                // Log.d(TAG,"width:"+status.width);
-                // Log.d(TAG,"height:"+status.height);
-                // Log.d(TAG,"fps:"+status.fps);
-                HdmiStatus status = service.getHdmiRxStatus();
-                Log.d(TAG,"status:"+status.status);
-                Log.d(TAG,"width:"+status.width);
-                Log.d(TAG,"height:"+status.height);
-                Log.d(TAG,"fps:"+status.fps);
-                imageDimension = new Size((int)status.width,(int)status.height);
+                getHdmiRxDeviceId = service.getHdmiDeviceId();
+                Log.i(TAG, "openCamera getHdmiRxDeviceId=" + getHdmiRxDeviceId);
+                getMipiHdmiDeviceId = service.getMipiHdmiDeviceId();
+                Log.i(TAG, "openCamera getMipiHdmiDeviceId=" + getMipiHdmiDeviceId);
+                if (getMipiHdmiDeviceId != null && !getMipiHdmiDeviceId.isEmpty()) {
+                    mipiHdmiStatus = service.getMipiStatus();
+                    Log.d(TAG,"mipiHdmiStatus status:"+mipiHdmiStatus.status);
+                    Log.d(TAG,"mipiHdmiStatus width:"+mipiHdmiStatus.width);
+                    Log.d(TAG,"mipiHdmiStatus height:"+mipiHdmiStatus.height);
+                    Log.d(TAG,"mipiHdmiStatus fps:"+mipiHdmiStatus.fps);
+                }
+                if (getHdmiRxDeviceId != null && !getHdmiRxDeviceId.isEmpty()) {
+                    hdmirxStatus = service.getHdmiRxStatus();
+                    Log.d(TAG,"hdmirxStatus status:"+hdmirxStatus.status);
+                    Log.d(TAG,"hdmirxStatus width:"+hdmirxStatus.width);
+                    Log.d(TAG,"hdmirxStatus height:"+hdmirxStatus.height);
+                    Log.d(TAG,"hdmirxStatus fps:"+hdmirxStatus.fps);
+                    hdmirxSize = new Size((int)hdmirxStatus.width,(int)hdmirxStatus.height);
+                }
             } catch (RemoteException e) {
                 e.printStackTrace();
             }
         CameraManager manager = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
-        Log.i(TAG, "openCamera start getHdmiDeviceId=" + getHdmiDeviceId);
+        Log.i(TAG, "openCamera start persist.sys.hdmi.port=" + currentHdmiPort);
         try {
             if(manager.getCameraIdList().length == 0){
                 Log.i(TAG, "openCamera length == 0");
@@ -488,49 +513,68 @@ public class RockchipCamera2 extends Activity {
             }
             boolean haveHDMI=false;
             String hdmiCameraId="";
-            String alternativeId = "";//备选cameraId
-            if ("0".equals(mAssignCameraType)) {
-                String[] cameraIds = manager.getCameraIdList();
-                if (null != cameraIds && cameraIds.length > 0) {
-                    hdmiCameraId = cameraIds[cameraIds.length-1];
-                    haveHDMI = true;
-                }
-            } else if ("1".equals(mAssignCameraType)) {
-                hdmiCameraId = getHdmiDeviceId;
-                if (null == hdmiCameraId) {
-                    hdmiCameraId = "";
-                } else {
-                    haveHDMI = true;
-                }
-            } else {
             for (String cameraId : manager.getCameraIdList()) {
                 Log.i(TAG, "cameraId:"+cameraId);
-                if (TextUtils.isEmpty(mAssignCameraId)) {
-                    if(cameraId.equals(getHdmiDeviceId)){
+                if (currentHdmiPort.equals(HdmiPort.AUTO.getPortName())) {
+                    if (cameraId.equals(getHdmiRxDeviceId)) {
+                        imageDimension = hdmirxSize;
                         haveHDMI = true;
                         hdmiCameraId = cameraId;
-                        Log.i(TAG, "haveHDMI cameraId:"+cameraId);
+                        Log.i(TAG, "have switch HDMI RX cameraId: status:"+hdmirxStatus.status+",width:"+hdmirxStatus.width+",height:"+hdmirxStatus.height+",fps:"+hdmirxStatus.fps);
+                        if (hdmirxStatus.status == 0) {
+                            Log.i(TAG, "not connected HDMI RX cameraId: status:"+hdmirxStatus.status+",width:"+hdmirxStatus.width+",height:"+hdmirxStatus.height+",fps:"+hdmirxStatus.fps);
+                            haveHDMI = false;
+                            hdmiCameraId = "";
+                            continue;
+                        }
+                        break;
+                    } else if (cameraId.equals(getMipiHdmiDeviceId)) {
+                        imageDimension = mipiHdmiSize;
+                        haveHDMI = true;
+                        hdmiCameraId = cameraId;
+                        Log.i(TAG, "have switch Mipi HDMI cameraId: status:"+mipiHdmiStatus.status+",width:"+mipiHdmiStatus.width+",height:"+mipiHdmiStatus.height+",fps:"+mipiHdmiStatus.fps);
+                        if (mipiHdmiStatus.status == 0) {
+                            Log.i(TAG, "not connected Mipi HDMI cameraId: status:"+mipiHdmiStatus.status+",width:"+mipiHdmiStatus.width+",height:"+mipiHdmiStatus.height+",fps:"+mipiHdmiStatus.fps);
+                            return;
+                        }
+                        break;
+                    } else {
+                        Log.i(TAG, "unsupported cameraId:"+cameraId);
                     }
-                } else if (!cameraId.equals(getHdmiDeviceId)) {
-                    alternativeId = cameraId;
-                    if (cameraId.equals(mAssignCameraId)) {
+                }else if (currentHdmiPort.equals(HdmiPort.HDMI_RX.getPortName())) {
+                    if (cameraId.equals(getHdmiRxDeviceId)) {
+                        imageDimension = hdmirxSize;
                         haveHDMI = true;
-                        hdmiCameraId = cameraId;
-                        Log.i(TAG, "have switch HDMI cameraId:"+cameraId);
+                        hdmiCameraId = getHdmiRxDeviceId;
+                        Log.i(TAG, "have switch HDMI RX cameraId: status:"+hdmirxStatus.status+",width:"+hdmirxStatus.width+",height:"+hdmirxStatus.height+",fps:"+hdmirxStatus.fps);
+                        if (hdmirxStatus.status == 0) {
+                            Log.i(TAG, "not connected HDMI RX cameraId: status:"+hdmirxStatus.status+",width:"+hdmirxStatus.width+",height:"+hdmirxStatus.height+",fps:"+hdmirxStatus.fps);
+                            return;
+                        }
                         break;
                     }
+                } else if (currentHdmiPort.equals(HdmiPort.MIPI_HDMI.getPortName())) {
+                    if (cameraId.equals(getMipiHdmiDeviceId)) {
+                        imageDimension = mipiHdmiSize;
+                        haveHDMI = true;
+                        hdmiCameraId = getMipiHdmiDeviceId;
+                        Log.i(TAG, "have switch Mipi HDMI cameraId: status:"+mipiHdmiStatus.status+",width:"+mipiHdmiStatus.width+",height:"+mipiHdmiStatus.height+",fps:"+mipiHdmiStatus.fps);
+                        if (mipiHdmiStatus.status == 0) {
+                            Log.i(TAG, "not connected Mipi HDMI cameraId: status:"+mipiHdmiStatus.status+",width:"+mipiHdmiStatus.width+",height:"+mipiHdmiStatus.height+",fps:"+mipiHdmiStatus.fps);
+                            return;
+                        }
+                        break;
+                    }
+                }  else {
+                    Log.i(TAG, "unsupported currentHdmiPort:"+currentHdmiPort);
+                    return;
                 }
             }
-            }
-            /*if (TextUtils.isEmpty(hdmiCameraId)
-                    && !TextUtils.isEmpty(mAssignCameraId) && !TextUtils.isEmpty(alternativeId)) {
-                haveHDMI = true;
-                hdmiCameraId = alternativeId;
-                Log.i(TAG, "have alternative cameraId:"+mAssignCameraId);
-            }*/
+
             if(!haveHDMI){
                 return;
             }
+
             Log.w(TAG, "open cameraId:"+hdmiCameraId);
             CameraCharacteristics characteristics = manager.getCameraCharacteristics(hdmiCameraId);
             StreamConfigurationMap map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
