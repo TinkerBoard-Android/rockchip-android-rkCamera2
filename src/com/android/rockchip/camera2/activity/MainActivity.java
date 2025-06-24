@@ -331,7 +331,7 @@ public class MainActivity extends Activity implements
         intentFilter.addAction(HDMI_OUT_ACTION);
         intentFilter.addAction(DP_OUT_ACTION);
         intentFilter.addAction(Intent.ACTION_HDMIIN_RK_PRIV_CMD);
-        registerReceiver(mBroadCastReceiver, intentFilter);
+        registerReceiver(mBroadCastReceiver, intentFilter, Context.RECEIVER_EXPORTED);
     }
 
     private void unregisterReceiver() {
