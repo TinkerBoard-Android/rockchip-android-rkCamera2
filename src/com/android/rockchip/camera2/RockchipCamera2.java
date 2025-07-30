@@ -492,6 +492,7 @@ public class RockchipCamera2 extends Activity {
                     Log.d(TAG,"mipiHdmiStatus width:"+mipiHdmiStatus.width);
                     Log.d(TAG,"mipiHdmiStatus height:"+mipiHdmiStatus.height);
                     Log.d(TAG,"mipiHdmiStatus fps:"+mipiHdmiStatus.fps);
+                    mipiHdmiSize = new Size((int)mipiHdmiStatus.width,(int)mipiHdmiStatus.height);
                 }
                 if (getHdmiRxDeviceId != null && !getHdmiRxDeviceId.isEmpty()) {
                     hdmirxStatus = service.getHdmiRxStatus();
